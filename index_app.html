@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPI Spend Copilot — Agentic AI MVP Demo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">MVP DEMO</span>
+      <h1>UPI Spend Copilot</h1>
+      <p>Autonomous Multi-Agent Financial Assistant • Zero Credentials • Read-Only Sandbox</p>
+    </div>
+    <div class="controls">
+      <label class="file-btn">
+        Upload CSV
+        <input type="file" id="csvFileInput" accept=".csv" />
+      </label>
+      <button id="resetDemoBtn" class="btn-secondary">Reset 500-Row Preset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Agent Execution Pipeline Bar -->
+    <section class="pipeline-card">
+      <div class="pipeline-header">
+        <h2>LangGraph Agent Execution Loop</h2>
+        <span id="agentStatusBadge" class="status-pill status-paused">Awaiting Gate 1: P2P Clarification</span>
+      </div>
+      <div class="steps" id="pipelineSteps">
+        <div class="step done" data-step="ingest">1. Observe &amp; Redact</div>
+        <div class="step done" data-step="categorise">2. Categorise</div>
+        <div class="step active" data-step="gate1">3. Gate 1: P2P Clarify</div>
+        <div class="step" data-step="analytics">4. Analytics &amp; Leaks</div>
+        <div class="step" data-step="gate2">5. Gate 2: Action Sign-Off</div>
+        <div class="step" data-step="complete">6. Verified Plan</div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Successful Debits (494/500)</span>
+        <strong class="kpi-value" id="kpiTotalDebit">₹1,62,347.25</strong>
+        <small>6 FAILED txns excluded automatically</small>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Food &amp; Dining Spend</span>
+        <strong class="kpi-value accent-blue" id="kpiFoodSpend">₹52,951.25</strong>
+        <small>127 rows • Deterministic sum</small>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Recurring OTT Mandates</span>
+        <strong class="kpi-value accent-amber" id="kpiOttSpend">₹10,392.00</strong>
+        <small>6 active platforms • 38 charges</small>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Same-Day Duplicate Alerts</span>
+        <strong class="kpi-value accent-red" id="kpiDuplicates">4 Pairs Flagged</strong>
+        <small>Zomato ₹489, Blue Tokai ₹260, PrintZone</small>
+      </div>
+    </section>
+
+    <!-- Main Interactive Grid -->
+    <div class="main-grid">
+      <!-- Left Column: Copilot Chat + HITL Gates -->
+      <section class="panel">
+        <h2>Copilot Query &amp; Human-in-the-Loop Gates</h2>
+
+        <div class="query-bar">
+          <input
+            type="text"
+            id="copilotQueryInput"
+            value="Analyze Food & Dining spend, flag duplicate charges, and check OTT subscriptions."
+          />
+          <button id="askCopilotBtn" class="btn-primary">Run Query</button>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="chip" data-q="What is my Food & Dining spend?">Food spend?</button>
+          <button class="chip" data-q="Show same-day duplicate charges">Duplicate charges?</button>
+          <button class="chip" data-q="List recurring OTT subscriptions">OTT subscriptions?</button>
+          <button class="chip" data-q="Why are 6 transactions excluded?">Failed txns?</button>
+        </div>
+
+        <div id="copilotResponseBox" class="response-box">
+          <strong>Supervisor Agent Summary:</strong> Loaded <code>upi_transactions_500.csv</code> (Jun–Dec 2026).
+          Masked all UPI handles &amp; reference numbers. Detected <strong>₹52,951.25</strong> in Food &amp; Dining,
+          <strong>4 same-day duplicate pairs</strong>, and ambiguous P2P remarks (<code>split</code>, <code>stuff</code>, <code>idk</code>, <code>bhai</code>).
+        </div>
+
+        <!-- HITL Gate 1 -->
+        <div id="gate1Box" class="hitl-box warning">
+          <div class="hitl-title">Decision Point 1: Low-Confidence P2P Remarks (66 rows)</div>
+          <p>
+            Sample: <code>Neha Malhotra (u_98a1f2@ybl) — ₹650 — "split"</code>,
+            <code>Amitabh Kulkarni (u_44c9e1@ybl) — ₹750 — "stuff"</code>.
+            Choose a bucket to remember per VPA:
+          </p>
+          <div class="hitl-actions">
+            <select id="p2pBucketSelect">
+              <option value="Shared & Social">Shared &amp; Social</option>
+              <option value="Food & Dining (Split)">Food &amp; Dining (Split)</option>
+              <option value="Personal Reimbursement">Personal Reimbursement</option>
+            </select>
+            <button id="approveGate1Btn" class="btn-primary">Confirm &amp; Resume Graph</button>
+          </div>
+        </div>
+
+        <!-- HITL Gate 2 -->
+        <div id="gate2Box" class="hitl-box info locked">
+          <div class="hitl-title">Decision Point 2: Mandatory Approval Gate</div>
+          <p>
+            Proposed Action: Schedule monthly calendar reminder for <strong>Netflix India (₹649/mo)</strong> &amp;
+            <strong>Hotstar (₹299/mo)</strong> + log simulated sandbox alert (No live payment).
+          </p>
+          <div class="hitl-actions">
+            <button id="approveGate2Btn" class="btn-success" disabled>Approve &amp; Schedule</button>
+            <button id="declineGate2Btn" class="btn-danger" disabled>Decline Action</button>
+          </div>
+        </div>
+
+        <!-- Audit Log -->
+        <div class="audit-section">
+          <h3>Immutable Agent Tool Audit Log</h3>
+          <ul id="auditLogList" class="audit-list"></ul>
+        </div>
+      </section>
+
+      <!-- Right Column: Category Breakdown, Leaks & Redacted Ledger -->
+      <section class="panel">
+        <div class="tabs">
+          <button class="tab active" data-tab="insights">Spend &amp; Leak Detection</button>
+          <button class="tab" data-tab="ledger">Redacted Ledger Preview</button>
+        </div>
+
+        <!-- Tab 1: Insights -->
+        <div id="tab-insights" class="tab-content active">
+          <h3>Category Spend Breakdown (SUCCESS DEBIT)</h3>
+          <div id="categoryBars" class="bar-list"></div>
+
+          <h3>Flagged Same-Day Duplicate Candidates</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Counterparty</th>
+                <th>Masked UPI</th>
+                <th>Amount</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="duplicateTableBody"></tbody>
+          </table>
+
+          <h3>Recurring OTT Mandates</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Cycles</th>
+                <th>Latest</th>
+                <th>Total Paid</th>
+              </tr>
+            </thead>
+            <tbody id="ottTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Tab 2: Ledger -->
+        <div id="tab-ledger" class="tab-content">
+          <div class="ledger-filter">
+            <input type="text" id="ledgerSearch" placeholder="Filter by counterparty, category, or status..." />
+            <label class="toggle-pii">
+              <input type="checkbox" id="piiMaskToggle" checked disabled />
+              PII Redaction Enforced
+            </label>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Txn ID</th>
+                  <th>Date</th>
+                  <th>Counterparty</th>
+                  <th>Masked UPI ID</th>
+                  <th>Category</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

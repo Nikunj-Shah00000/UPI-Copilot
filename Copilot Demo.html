@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPI Spend Copilot — Combined MVP Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 1.2rem 2rem;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { font-size: 1.35rem; margin: 0.2rem 0; }
+    .brand p { font-size: 0.84rem; color: var(--muted); }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--blue);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+    .controls { display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap; }
+    .container {
+      max-width: 1320px;
+      margin: 1.5rem auto;
+      padding: 0 1.5rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+    .pipeline-card, .kpi-card, .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem;
+    }
+    .pipeline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .pipeline-header h2, .panel h2 { font-size: 1.02rem; }
+    .panel h3 {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 1.05rem 0 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .status-pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+    .status-paused {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+    .status-done {
+      background: rgba(34, 197, 94, 0.18);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.5rem;
+    }
+    .step {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.7rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .step.done { border-color: rgba(34, 197, 94, 0.5); color: var(--green); }
+    .step.active { border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .kpi-card { display: flex; flex-direction: column; gap: 0.25rem; }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); }
+    .kpi-value { font-size: 1.5rem; font-weight: 700; }
+    .kpi-card small { font-size: 0.75rem; color: var(--muted); }
+    .accent-blue { color: var(--blue); }
+    .accent-amber { color: var(--amber); }
+    .accent-red { color: var(--red); }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.2rem;
+    }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    .query-bar { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
+    input[type="text"], select {
+      flex: 1;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.52rem 0.72rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+    }
+    button, .file-btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 0.52rem 0.88rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary, .file-btn { background: var(--blue); color: #082f49; }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-success { background: var(--green); color: #052e16; }
+    .btn-danger { background: var(--red); color: #fff; }
+    #csvFileInput { display: none; }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
+    .chip {
+      background: var(--surface-alt);
+      color: var(--blue);
+      border: 1px solid var(--border);
+      padding: 0.28rem 0.58rem;
+      font-size: 0.75rem;
+    }
+    .response-box {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--blue);
+      padding: 0.8rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      margin-bottom: 0.9rem;
+    }
+    .hitl-box {
+      border-radius: 8px;
+      padding: 0.85rem;
+      margin-bottom: 0.8rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .hitl-box.warning { border-color: rgba(245, 158, 11, 0.55); }
+    .hitl-box.info { border-color: rgba(56, 189, 248, 0.45); }
+    .hitl-box.resolved { border-color: rgba(34, 197, 94, 0.55); opacity: 0.85; }
+    .hitl-box.locked { opacity: 0.55; }
+    .hitl-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 0.3rem; }
+    .hitl-box p { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.6rem; }
+    .hitl-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .audit-list {
+      list-style: none;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.6rem;
+      max-height: 145px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .audit-list li {
+      padding: 0.2rem 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+    }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.6rem;
+    }
+    .tab { background: transparent; color: var(--muted); }
+    .tab.active { background: var(--surface-alt); color: var(--blue); border: 1px solid var(--border); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .bar-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .bar-row { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem; }
+    .bar-meta { display: flex; justify-content: space-between; }
+    .bar-track { height: 8px; background: var(--surface-alt); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--blue); }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
+    .data-table th, .data-table td {
+      text-align: left;
+      padding: 0.48rem 0.42rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .data-table th { color: var(--muted); font-weight: 600; }
+    .table-scroll { max-height: 410px; overflow-y: auto; margin-top: 0.6rem; }
+    .ledger-filter {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.7rem;
+    }
+    .toggle-pii {
+      font-size: 0.77rem;
+      color: var(--green);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      white-space: nowrap;
+    }
+    .tag-fail { color: var(--red); font-weight: 600; }
+    .tag-ok { color: var(--green); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">COMBINED MVP</span>
+      <h1>UPI Spend Copilot</h1>
+      <p>Multi-Agent Expense Manager • PII Masking • Anomaly &amp; Leak Detection • HITL Gates</p>
+    </div>
+    <div class="controls">
+      <label class="file-btn">
+        Upload CSV
+        <input type="file" id="csvFileInput" accept=".csv" />
+      </label>
+      <button id="resetDemoBtn" class="btn-secondary">Reset 500-Row Preset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pipeline-card">
+      <div class="pipeline-header">
+        <h2>LangGraph Agent Execution Loop</h2>
+        <span id="agentStatusBadge" class="status-pill status-paused">Awaiting Gate 1: P2P Clarification</span>
+      </div>
+      <div class="steps">
+        <div class="step done" data-step="ingest">1. Observe &amp; Redact</div>
+        <div class="step done" data-step="categorise">2. Categorise</div>
+        <div class="step active" data-step="gate1">3. Gate 1: P2P Clarify</div>
+        <div class="step" data-step="analytics">4. Analytics &amp; Leaks</div>
+        <div class="step" data-step="gate2">5. Gate 2: Action Sign-Off</div>
+        <div class="step" data-step="complete">6. Verified Plan</div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Successful Debits (494/500)</span>
+        <strong class="kpi-value" id="kpiTotalDebit">₹1,62,347.25</strong>
+        <small>6 FAILED txns excluded automatically</small>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Food &amp; Dining Spend</span>
+        <strong class="kpi-value accent-blue" id="kpiFoodSpend">₹52,951.25</strong>
+        <small>127 rows • Deterministic sum</small>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Recurring OTT Mandates</span>
+        <strong class="kpi-value accent-amber" id="kpiOttSpend">₹10,392.00</strong>
+        <small>6 active platforms • 38 charges</small>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Same-Day Duplicate Alerts</span>
+        <strong class="kpi-value accent-red" id="kpiDuplicates">4 Pairs Flagged</strong>
+        <small>Zomato ₹489, Blue Tokai ₹260, PrintZone</small>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="panel">
+        <h2>Copilot Query &amp; Human-in-the-Loop Gates</h2>
+        <div class="query-bar">
+          <input
+            type="text"
+            id="copilotQueryInput"
+            value="Analyze Food & Dining spend, flag duplicate charges, and check OTT subscriptions."
+          />
+          <button id="askCopilotBtn" class="btn-primary">Run Query</button>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="chip" data-q="What is my Food & Dining spend?">Food spend?</button>
+          <button class="chip" data-q="Show same-day duplicate charges">Duplicate charges?</button>
+          <button class="chip" data-q="List recurring OTT subscriptions">OTT subscriptions?</button>
+          <button class="chip" data-q="Why are 6 transactions excluded?">Failed txns?</button>
+        </div>
+
+        <div id="copilotResponseBox" class="response-box">
+          <strong>Supervisor Agent Summary:</strong> Loaded <code>upi_transactions_500.csv</code> (Jun–Dec 2026).
+          Masked UPI IDs &amp; ref numbers. Detected <strong>₹52,951.25</strong> in Food &amp; Dining,
+          <strong>4 same-day duplicate pairs</strong>, and ambiguous P2P remarks (<code>split</code>, <code>stuff</code>, <code>idk</code>, <code>bhai</code>).
+        </div>
+
+        <div id="gate1Box" class="hitl-box warning">
+          <div class="hitl-title">Decision Point 1: Low-Confidence P2P Remarks</div>
+          <p>
+            Sample: <code>Neha Malhotra — ₹650 — "split"</code>, <code>Amitabh Kulkarni — ₹750 — "stuff"</code>.
+            Choose a category bucket to save per masked VPA:
+          </p>
+          <div class="hitl-actions">
+            <select id="p2pBucketSelect">
+              <option value="Shared & Social">Shared &amp; Social</option>
+              <option value="Food & Dining (Split)">Food &amp; Dining (Split)</option>
+              <option value="Personal Reimbursement">Personal Reimbursement</option>
+            </select>
+            <button id="approveGate1Btn" class="btn-primary">Confirm &amp; Resume Graph</button>
+          </div>
+        </div>
+
+        <div id="gate2Box" class="hitl-box info locked">
+          <div class="hitl-title">Decision Point 2: Mandatory Approval Gate</div>
+          <p>
+            Proposed Action: Schedule monthly reminder for <strong>Netflix India (₹649/mo)</strong> &amp;
+            <strong>Hotstar (₹299/mo)</strong> + simulated sandbox log (no live payment).
+          </p>
+          <div class="hitl-actions">
+            <button id="approveGate2Btn" class="btn-success" disabled>Approve &amp; Schedule</button>
+            <button id="declineGate2Btn" class="btn-danger" disabled>Decline Action</button>
+          </div>
+        </div>
+
+        <h3>Immutable Agent Tool Audit Log</h3>
+        <ul id="auditLogList" class="audit-list"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="tabs">
+          <button class="tab active" data-tab="insights">Spend &amp; Leak Detection</button>
+          <button class="tab" data-tab="ledger">Redacted Ledger Preview</button>
+        </div>
+
+        <div id="tab-insights" class="tab-content active">
+          <h3>Category Spend Breakdown (SUCCESS DEBIT)</h3>
+          <div id="categoryBars" class="bar-list"></div>
+
+          <h3>Flagged Same-Day Duplicate Candidates</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Counterparty</th>
+                <th>Masked UPI</th>
+                <th>Amount</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="duplicateTableBody"></tbody>
+          </table>
+
+          <h3>Recurring OTT Mandates</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Cycles</th>
+                <th>Latest</th>
+                <th>Total Paid</th>
+              </tr>
+            </thead>
+            <tbody id="ottTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="tab-ledger" class="tab-content">
+          <div class="ledger-filter">
+            <input type="text" id="ledgerSearch" placeholder="Filter by counterparty, category, or status..." />
+            <label class="toggle-pii">
+              <input type="checkbox" checked disabled />
+              PII Redaction Enforced
+            </label>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Txn ID</th>
+                  <th>Date</th>
+                  <th>Counterparty</th>
+                  <th>Masked UPI ID</th>
+                  <th>Category</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const PRESET_STATE = {
+      totalRows: 500,
+      successDebitCount: 494,
+      failedCount: 6,
+      totalDebitSpend: 162347.25,
+      categories: {
+        "Merchant / Bills": 60038.0,
+        "Food & Dining": 52951.25,
+        "P2P Transfer": 27400.0,
+        "Micro-Transaction": 11566.0,
+        "OTT Subscription": 10392.0,
+      },
+      duplicates: [
+        { date: "2026-06-30", counterparty: "Photocopy & Stationery", upi: "u_81c3a9@okicici", amount: 25.0, note: "2x same-day debit (09:30 & 18:27)" },
+        { date: "2026-10-17", counterparty: "Zomato", upi: "u_39f0b2@okaxis", amount: 489.0, note: "2x order 97s apart (20:42 & 20:43)" },
+        { date: "2026-10-17", counterparty: "Photocopy & Stationery", upi: "u_81c3a9@okicici", amount: 60.0, note: "2x same-day debit (08:42 & 22:28)" },
+        { date: "2026-12-02", counterparty: "Blue Tokai Coffee", upi: "u_52d7e4@okaxis", amount: 260.0, note: "2x same-day debit (16:39 & 21:34)" },
+      ],
+      ottSubscriptions: [
+        { platform: "Netflix India", cycles: 7, latest: 649.0, total: 4543.0 },
+        { platform: "Amazon Prime", cycles: 6, latest: 299.0, total: 1794.0 },
+        { platform: "Disney+ Hotstar", cycles: 6, latest: 299.0, total: 1794.0 },
+        { platform: "YouTube Premium", cycles: 6, latest: 149.0, total: 894.0 },
+        { platform: "Spotify India", cycles: 7, latest: 119.0, total: 833.0 },
+        { platform: "JioCinema Premium", cycles: 6, latest: 89.0, total: 534.0 },
+      ],
+      sampleLedger: [
+        { id: "UPI202606010001", date: "2026-06-01", cp: "Self Transfer - HDFC Savings", upi: "u_91a4d0@okhdfcbank", cat: "Account Top-up", amt: 25000.0, status: "SUCCESS" },
+        { id: "UPI202606050010", date: "2026-06-05", cp: "Netflix India", upi: "u_77e12c@okicici", cat: "OTT Subscription", amt: 649.0, status: "SUCCESS" },
+        { id: "UPI202606050011", date: "2026-06-05", cp: "Neha Malhotra", upi: "u_98a1f2@ybl", cat: "P2P Transfer", amt: 650.0, status: "SUCCESS" },
+        { id: "UPI202607060112", date: "2026-07-06", cp: "BigBasket", upi: "u_19b8c4@ybl", cat: "Food & Dining", amt: 450.0, status: "FAILED" },
+        { id: "UPI202610170355", date: "2026-10-17", cp: "Zomato", upi: "u_39f0b2@okaxis", cat: "Food & Dining", amt: 489.0, status: "SUCCESS" },
+        { id: "UPI202610170356", date: "2026-10-17", cp: "Zomato (Duplicate)", upi: "u_39f0b2@okaxis", cat: "Food & Dining", amt: 489.0, status: "SUCCESS" },
+        { id: "UPI202612020473", date: "2026-12-02", cp: "Blue Tokai Coffee", upi: "u_52d7e4@okaxis", cat: "Food & Dining", amt: 260.0, status: "SUCCESS" },
+        { id: "UPI202612020474", date: "2026-12-02", cp: "Blue Tokai Coffee (Duplicate)", upi: "u_52d7e4@okaxis", cat: "Food & Dining", amt: 260.0, status: "SUCCESS" },
+      ],
+    };
+
+    let currentState = structuredClone(PRESET_STATE);
+    let gate1Resolved = false;
+    let gate2Resolved = false;
+
+    const formatINR = (val) =>
+      "₹" + Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function maskUpi(rawUpi) {
+      if (!rawUpi || !rawUpi.includes("@")) return "masked@upi";
+      const [handle, provider] = rawUpi.split("@");
+      let hash = 0;
+      for (let i = 0; i < handle.length; i++) {
+        hash = (hash << 5) - hash + handle.charCodeAt(i);
+        hash |= 0;
+      }
+      return `u_${Math.abs(hash).toString(16).slice(0, 6)}@${provider}`;
+    }
+
+    function addAuditLog(message) {
+      const ul = document.getElementById("auditLogList");
+      const li = document.createElement("li");
+      const ts = new Date().toLocaleTimeString("en-IN", { hour12: false });
+      li.textContent = `[${ts}] ${message}`;
+      ul.prepend(li);
+    }
+
+    function renderDashboard() {
+      document.getElementById("kpiTotalDebit").textContent = formatINR(currentState.totalDebitSpend);
+      document.getElementById("kpiFoodSpend").textContent = formatINR(currentState.categories["Food & Dining"] || 0);
+      document.getElementById("kpiOttSpend").textContent = formatINR(currentState.categories["OTT Subscription"] || 0);
+      document.getElementById("kpiDuplicates").textContent = `${currentState.duplicates.length} Pairs Flagged`;
+
+      const barContainer = document.getElementById("categoryBars");
+      barContainer.innerHTML = "";
+      const entries = Object.entries(currentState.categories).sort((a, b) => b[1] - a[1]);
+      const maxVal = entries.length ? entries[0][1] : 1;
+
+      entries.forEach(([cat, amt]) => {
+        const pct = Math.min(100, Math.round((amt / maxVal) * 100));
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        row.innerHTML = `
+          <div class="bar-meta"><span>${cat}</span><strong>${formatINR(amt)}</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        `;
+        barContainer.appendChild(row);
+      });
+
+      document.getElementById("duplicateTableBody").innerHTML = currentState.duplicates
+        .map((d) => `<tr><td>${d.date}</td><td>${d.counterparty}</td><td><code>${d.upi}</code></td><td><strong>${formatINR(d.amount)}</strong></td><td>${d.note}</td></tr>`)
+        .join("");
+
+      document.getElementById("ottTableBody").innerHTML = currentState.ottSubscriptions
+        .map((o) => `<tr><td>${o.platform}</td><td>${o.cycles}x</td><td>${formatINR(o.latest)}</td><td><strong>${formatINR(o.total)}</strong></td></tr>`)
+        .join("");
+
+      renderLedgerTable(document.getElementById("ledgerSearch").value);
+    }
+
+    function renderLedgerTable(filterText = "") {
+      const q = filterText.trim().toLowerCase();
+      const rows = currentState.sampleLedger.filter(
+        (r) => !q || r.cp.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q) || r.status.toLowerCase().includes(q)
+      );
+      document.getElementById("ledgerTableBody").innerHTML = rows
+        .map((r) => `<tr><td><code>${r.id}</code></td><td>${r.date}</td><td>${r.cp}</td><td><code>${r.upi}</code></td><td>${r.cat}</td><td>${formatINR(r.amt)}</td><td class="${r.status === "SUCCESS" ? "tag-ok" : "tag-fail"}">${r.status}</td></tr>`)
+        .join("");
+    }
+
+    function handleQuery(queryText) {
+      const q = queryText.toLowerCase();
+      const box = document.getElementById("copilotResponseBox");
+      if (q.includes("food")) {
+        box.innerHTML = `<strong>Analytics Agent:</strong> Food &amp; Dining spend across successful debits is <strong>${formatINR(currentState.categories["Food & Dining"] || 0)}</strong> (excluding failed attempts).`;
+      } else if (q.includes("duplicate")) {
+        box.innerHTML = `<strong>Anomaly Agent:</strong> Flagged <strong>${currentState.duplicates.length} same-day duplicate debit pairs</strong>, including Zomato (₹489.00) and Blue Tokai Coffee (₹260.00).`;
+      } else if (q.includes("ott") || q.includes("subscription")) {
+        box.innerHTML = `<strong>Subscription Agent:</strong> Tracked <strong>6 recurring OTT mandates</strong> totaling <strong>${formatINR(currentState.categories["OTT Subscription"] || 0)}</strong>.`;
+      } else if (q.includes("fail")) {
+        box.innerHTML = `<strong>Ingestion Agent:</strong> <strong>6 transactions</strong> have status <code>FAILED</code> and are excluded from spend aggregations.`;
+      } else {
+        box.innerHTML = `<strong>Supervisor Agent:</strong> Total successful debit spend is <strong>${formatINR(currentState.totalDebitSpend)}</strong> with <strong>${currentState.duplicates.length} duplicate pairs</strong> flagged.`;
+      }
+      addAuditLog(`Executed query: "${queryText}"`);
+    }
+
+    document.getElementById("approveGate1Btn").addEventListener("click", () => {
+      if (gate1Resolved) return;
+      const chosenBucket = document.getElementById("p2pBucketSelect").value;
+      const p2pAmt = currentState.categories["P2P Transfer"] || 0;
+      delete currentState.categories["P2P Transfer"];
+      currentState.categories[chosenBucket] = (currentState.categories[chosenBucket] || 0) + p2pAmt;
+      currentState.sampleLedger = currentState.sampleLedger.map((r) => (r.cat === "P2P Transfer" ? { ...r, cat: chosenBucket } : r));
+
+      gate1Resolved = true;
+      document.getElementById("gate1Box").className = "hitl-box resolved";
+      document.getElementById("approveGate1Btn").disabled = true;
+      document.getElementById("gate2Box").className = "hitl-box info";
+      document.getElementById("approveGate2Btn").disabled = false;
+      document.getElementById("declineGate2Btn").disabled = false;
+
+      document.querySelector('[data-step="gate1"]').className = "step done";
+      document.querySelector('[data-step="analytics"]').className = "step done";
+      document.querySelector('[data-step="gate2"]').className = "step active";
+      document.getElementById("agentStatusBadge").textContent = "Awaiting Gate 2: Action Approval";
+
+      addAuditLog(`Gate 1 resolved: P2P bucket set to "${chosenBucket}".`);
+      renderDashboard();
+    });
+
+    function completeGate2(approved) {
+      if (gate2Resolved) return;
+      gate2Resolved = true;
+      document.getElementById("gate2Box").className = "hitl-box resolved";
+      document.getElementById("approveGate2Btn").disabled = true;
+      document.getElementById("declineGate2Btn").disabled = true;
+      document.querySelector('[data-step="gate2"]').className = "step done";
+      document.querySelector('[data-step="complete"]').className = "step done";
+
+      const pill = document.getElementById("agentStatusBadge");
+      pill.className = "status-pill status-done";
+      pill.textContent = approved ? "Completed: Reminder & Sandbox Logged" : "Completed: Action Declined";
+
+      const msg = approved
+        ? "Gate 2 APPROVED: Monthly reminder queued for Netflix (₹649) & Hotstar (₹299). Zero live transfer performed."
+        : "Gate 2 DECLINED: No reminder or sandbox action scheduled.";
+      document.getElementById("copilotResponseBox").innerHTML = `<strong>Verified Action Plan:</strong> ${msg}`;
+      addAuditLog(msg);
+    }
+
+    document.getElementById("approveGate2Btn").addEventListener("click", () => completeGate2(true));
+    document.getElementById("declineGate2Btn").addEventListener("click", () => completeGate2(false));
+    document.getElementById("askCopilotBtn").addEventListener("click", () => handleQuery(document.getElementById("copilotQueryInput").value));
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("copilotQueryInput").value = btn.dataset.q;
+        handleQuery(btn.dataset.q);
+      });
+    });
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    document.getElementById("ledgerSearch").addEventListener("input", (e) => renderLedgerTable(e.target.value));
+
+    document.getElementById("csvFileInput").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = e.target.result.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length < 2) return;
+        const headers = lines[0].split(",").map((h) => h.trim());
+        const idx = (name) => headers.indexOf(name);
+
+        let totalDebit = 0;
+        const catMap = {};
+        const seenExact = new Set();
+        const dups = [];
+        const ledger = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",");
+          if (cols.length < headers.length) continue;
+          const txnId = cols[idx("Transaction_ID")];
+          const date = cols[idx("Date")];
+          const time = cols[idx("Time")];
+          const type = cols[idx("Type")];
+          const cp = cols[idx("Counterparty_Name")];
+          const masked = maskUpi(cols[idx("UPI_ID")]);
+          const cat = cols[idx("Category")];
+          const amt = parseFloat(cols[idx("Amount_INR")]) || 0;
+          const status = cols[idx("Status")];
+
+          if (status === "SUCCESS" && type === "DEBIT") {
+            totalDebit += amt;
+            catMap[cat] = (catMap[cat] || 0) + amt;
+            const key = `${date}|${masked}|${amt.toFixed(2)}|${cp}`;
+            if (seenExact.has(key)) {
+              dups.push({ date, counterparty: cp, upi: masked, amount: amt, note: `Repeated debit at ${time}` });
+            } else {
+              seenExact.add(key);
+            }
+          }
+          if (ledger.length < 40) ledger.push({ id: txnId, date, cp, upi: masked, cat, amt, status });
+        }
+
+        currentState = { ...currentState, totalDebitSpend: totalDebit, categories: catMap, duplicates: dups, sampleLedger: ledger };
+        addAuditLog(`Uploaded "${file.name}" (${lines.length - 1} rows) with PII masking.`);
+        renderDashboard();
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      currentState = structuredClone(PRESET_STATE);
+      gate1Resolved = false;
+      gate2Resolved = false;
+      document.getElementById("gate1Box").className = "hitl-box warning";
+      document.getElementById("approveGate1Btn").disabled = false;
+      document.getElementById("gate2Box").className = "hitl-box info locked";
+      document.getElementById("approveGate2Btn").disabled = true;
+      document.getElementById("declineGate2Btn").disabled = true;
+      document.getElementById("agentStatusBadge").className = "status-pill status-paused";
+      document.getElementById("agentStatusBadge").textContent = "Awaiting Gate 1: P2P Clarification";
+      document.querySelector('[data-step="gate1"]').className = "step active";
+      document.querySelector('[data-step="analytics"]').className = "step";
+      document.querySelector('[data-step="gate2"]').className = "step";
+      document.querySelector('[data-step="complete"]').className = "step";
+      addAuditLog("Reset demo state to 500-row preset.");
+      renderDashboard();
+    });
+
+    addAuditLog("Loaded 500-row UPI dataset & masked sensitive identifiers.");
+    addAuditLog("Paused at Decision Point 1: Awaiting P2P category confirmation.");
+    renderDashboard();
+  </script>
+</body>
+</html>
